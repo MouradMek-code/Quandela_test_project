@@ -64,8 +64,6 @@ tests/
 - **Expected:** D = −(42 − 40) / 1 = −2, output = −2.
 - **Bug if:** D = +48 (the 90 was stored as the last measurement), or D = −4 (dt was counted from the skipped call).
 
-**What this adds beyond the upstream tests:** the existing `test_sample_time` only checks that a second call returns the same value. It doesn't check the exact boundary, the components, where the next interval starts, or the derivative history.
-
 ---
 
 ## Scenario 2 – Integral saturation and recovery
@@ -90,7 +88,6 @@ tests/
 - **Expected:** integral and output = 9, 8, 7.
 - **Bug if:** the output stays at 10. With hidden windup, the internal integral would be 24, so recovery would go 23, 22, 21 and the output would be stuck at 10 for about 14 seconds. On a real heater, that means overheating well past the target.
 
-This is the key check: **9 instead of 10 on the first recovery step** proves the integral itself is limited, not just the returned output.
 
 ### Test 4 – Same for the lower limit
 - **Acceptance criteria:** anti-windup also works on the negative side.
@@ -105,8 +102,6 @@ In the code, tests 1 to 4 are one parametrized test run twice: `upper` and `lowe
 - **Steps:** send a huge error (+100) for 50 updates and check the integral after each one. Then send 51 (error −1).
 - **Expected:** the integral is always ≤ 10 and ends at exactly 10. The first recovery value is 9.
 - **Bug if:** the integral ever goes over 10, or the first recovery value isn't 9. A hidden integral would reach 5000 and never recover in practice.
-
-**What this adds beyond the upstream tests:** the existing `test_output_limits` only checks that the output stays within the range. It never looks at the integral itself or at recovery, so it would still pass with hidden windup.
 
 ---
 
