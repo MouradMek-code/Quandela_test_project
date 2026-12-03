@@ -1,10 +1,8 @@
 """Scenario 1 - sample interval boundaries and skipped updates.
 
 Every test: sample_time = 1.0 s, setpoint = 50 (degC), fake clock starting at 0.
-Only one gain is switched on per test so the expected value is easy to compute.
-Clock values 1 - 2**-10, 1.0 and 1 + 2**-10 are exact in binary floating
-point, so "just before" really is before and "exactly at" really is equal.
 """
+
 import pytest
 from simple_pid import PID
 
@@ -30,7 +28,7 @@ def test_initial_call_calculates_an_output():
 
     out = pid(40.0)                         # error = 50 - 40 = 10 -> P = 2 * 10 = 20
 
-    assert out == pytest.approx(20.0), "first call must compute, not return None"
+    assert out == pytest.approx(20.0)
     assert pid.components == pytest.approx((20.0, 0.0, 0.0))
 
 
@@ -52,7 +50,7 @@ def test_call_exactly_at_interval_triggers_calculation():
     pid = PID(Kp=2.0, Ki=0.0, Kd=0.0, setpoint=50.0, sample_time=1.0, time_fn=clock)
     pid(40.0)                               # t = 0 -> 20
 
-    clock.set(1.0)                          # exactly 1 s later
+    clock.set(1.0)                          # 1 s later
     out = pid(30.0)                         # error 20 -> P = 40
 
     assert out == pytest.approx(40.0)
@@ -71,8 +69,6 @@ def test_call_just_after_interval_triggers_calculation():
 
 
 def test_next_interval_is_measured_from_last_calculation_not_last_call():
-    # I only, Ki = 1, error 10: each real calculation adds 1 * 10 * dt.
-    # If time were counted from the skipped call at 0.75, the call at 1.0
     clock = FakeClock()
     pid = PID(Kp=0.0, Ki=1.0, Kd=0.0, setpoint=50.0, sample_time=1.0, time_fn=clock)
 
@@ -89,11 +85,6 @@ def test_next_interval_is_measured_from_last_calculation_not_last_call():
 
 
 def test_measurement_from_skipped_update_is_not_used_for_derivative():
-    # D only, Kd = 1. D = -Kd * (measurement - last measurement) / dt
-    # t=0   : 40 -> D = 0
-    # t=0.5 : 90 -> skipped (picked far away on purpose)
-    # t=1.0 : 42 -> expected -(42 - 40) / 1 = -2
-    # wrong: +48 if 90 was stored, -4 if dt came from the skipped call
     clock = FakeClock()
     pid = PID(Kp=0.0, Ki=0.0, Kd=1.0, setpoint=50.0, sample_time=1.0, time_fn=clock)
 
